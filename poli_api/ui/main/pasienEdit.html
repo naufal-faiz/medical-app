@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Pasien</title>
+</head>
+<body>
+    <h1>Edit Pasien</h1>
+    <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const pasienId = urlParams.get('id');
+    const pasienUrl = `http://localhost:3000/api/pasien/${pasienId}`;
+    async function fetchPasienData() {
+        try {
+            const response = await fetch(pasienUrl);
+            if (!response.ok) {
+                throw new Error(`HTTP Error! ${response.status}`);
+            }
+            const pasienData = await response.json();
+            populateForm(pasienData);
+        } catch (error) {
+            console.error('Error fetching pasien data:', error);
+        }
+    }
+    function populateForm(data) {
+        document.body.innerHTML += `
+            <input id="no_rm" placeholder="No Rekam Medis" value="${data.no_rm}"><br>
+            <input id="nama" placeholder="Nama" value="${data.nama}"><br>
+            <input id="nik" placeholder="NIK" value="${data.nik}"><br>
+            <input id="no_hp" placeholder="No_hp" value="${data.no_hp}"><br>
+            <input id="tanggal_lahir" placeholder="Tanggal Lahir" type="date" value="${data.tanggal_lahir}"><br>
+            <input id="jenis_kelamin" placeholder="Jenis Kelamin" value="${data.jenis_kelamin}"><br>
+            <input id="alamat" placeholder="Alamat" value="${data.alamat}"><br>
+            <button onclick="updatePasien()">Update</button>
+        `;
+    }
+    async function updatePasien() {
+        const updatedData = {
+            no_rm: document.getElementById('no_rm').value,
+            nama: document.getElementById('nama').value,
+            nik: document.getElementById('nik').value,
+            no_hp: document.getElementById('no_hp').value,
+            tanggal_lahir: document.getElementById('tanggal_lahir').value,
+            jenis_kelamin: document.getElementById('jenis_kelamin').value,
+            alamat: document.getElementById('alamat').value
+        };
+        try {
+            const response = await fetch(pasienUrl, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(updatedData)
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP Error! ${response.status}`);
+            }
+            alert('Pasien updated successfully!');
+            location.href = 'pasien.html';
+        } catch (error) {
+            console.error('Error updating pasien data:', error);
+        }
+    }
+    fetchPasienData();
+    </script>
+</body>
+</html>

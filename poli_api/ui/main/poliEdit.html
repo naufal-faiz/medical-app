@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDIT POLI</title>
+</head>
+<body>
+    <h1>EDIT POLI</h1>
+    <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const poliId = urlParams.get('id');
+    const poliUrl = `http://localhost:3000/api/poli/${poliId}`;
+    async function fetchPoliData() {
+        try {
+            const response = await fetch(poliUrl);
+            if (!response.ok) {
+                throw new Error(`HTTP Error! ${response.status}`);
+            }
+            const poliData = await response.json();
+            populateForm(poliData);
+        } catch (error) {
+            console.error('Error fetching poli data:', error);
+        }
+    }
+    function populateForm(data) {
+        document.body.innerHTML += `
+            <input id="nama_poli" placeholder="Nama Poli" value="${data.nama_poli}"><br>
+            <input id="status" placeholder="Status" value="${data.status}"><br>
+            <button onclick="updatePoli()">Update</button>
+        `;
+    }
+
+    async function updatePoli() {
+        const updatedData = {
+            nama_poli: document.getElementById('nama_poli').value,
+            status: document.getElementById('status').value
+        };
+        try {
+            const response = await fetch(poliUrl, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(updatedData)
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP Error! ${response.status}`);
+            }
+            alert('Poli updated successfully!');
+            location.href = 'poli.html';
+        } catch (error) {
+            console.error('Error updating poli:', error);
+        }
+    }
+    fetchPoliData();
+    </script>
+</body>
+</html>

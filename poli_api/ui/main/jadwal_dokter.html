@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+
+    <h1>Jadwal Dokter</h1>
+
+    <table border="1" cellpadding="5">
+        <thead>
+            <tr>
+                <th>Dokter</th>
+                <th>Poli</th>
+                <th>Hari</th>
+                <th>Jam</th>
+            </tr>
+        </thead>
+        <tbody id="data"></tbody>
+    </table>
+
+    <hr>
+
+    <h3>Buat Jadwal</h3>
+    <select id="dokter"></select><br>
+    <select id="hari">
+        <option>Senin</option>
+        <option>Selasa</option>
+        <option>Rabu</option>
+        <option>Kamis</option>
+        <option>Jumat</option>
+        <option>Sabtu</option>
+    </select><br>
+    <input type="time" id="mulai"><br>
+    <input type="time" id="selesai"><br>
+    <button onclick="add()">Simpan</button>
+
+    <script>
+        const jadwalUrl = 'http://localhost:3000/api/jadwal-dokter';
+        const dokterUrl = 'http://localhost:3000/api/dokter';
+
+        async function load() {
+            const res = await fetch(jadwalUrl);
+            const data = await res.json();
+            const tbody = document.getElementById('data');
+            tbody.innerHTML = '';
+
+            data.forEach(j => {
+                tbody.innerHTML += `
+      <tr>
+        <td>${j.nama_dokter}</td>
+        <td>${j.nama_poli}</td>
+        <td>${j.hari}</td>
+        <td>${j.jam_mulai} - ${j.jam_selesai}</td>
+      </tr>
+    `;
+            });
+        }
+
+        async function loadDokter() {
+            const res = await fetch(dokterUrl);
+            const data = await res.json();
+            const select = document.getElementById('dokter');
+
+            data.forEach(d => {
+                if (d.status === 'aktif') {
+                    select.innerHTML += `<option value="${d.id}">${d.nama}</option>`;
+                }
+            });
+        }
+
+        async function add() {
+            await fetch(jadwalUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    dokter_id: dokter.value,
+                    hari: hari.value,
+                    jam_mulai: mulai.value,
+                    jam_selesai: selesai.value
+                })
+            });
+            load();
+        }
+
+        load();
+        loadDokter();
+    </script>
+
+</body>
+
+</html>

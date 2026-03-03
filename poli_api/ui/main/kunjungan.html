@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KUNJUNGAN</title>
+</head>
+
+<body>
+    <h1>KUNJUNGAN</h1>
+
+    <table border="1" cellspacing="0" cellpadding="5">
+        <thead>
+            <tr>
+                <th>NO</th>
+                <th>ID</th>
+                <th>PASIEN</th>
+                <th>DOKTER</th>
+                <th>POLI</th>
+                <th>TANGGAL</th>
+                <th>JAM</th>
+                <th>ANTRIAN</th>
+                <th>STATUS</th>
+            </tr>
+        </thead>
+        <tbody id="data"></tbody>
+    </table>
+
+    <br>
+
+    <h2>Buat Kunjungan</h2>
+    <input id="pasien_id" placeholder="Pasien ID"><br>
+
+    <select id="poli"></select><br>
+    <select id="dokter"></select><br>
+
+    <input id="tanggal" type="date"><br>
+    <input id="jam" type="time"><br>
+
+    <button onclick="addKunjungan()">Simpan</button>
+
+    <script>
+        const kunjunganUrl = 'http://localhost:3000/api/kunjungan';
+        const pasienUrl = 'http://localhost:3000/api/pasien';
+        const poliUrl = 'http://localhost:3000/api/poli';
+        const dokterUrl = 'http://localhost:3000/api/dokter';
+        const dokterAvailableUrl = 'http://localhost:3000/api/dokter/available';
+
+        let pasienMap = {};
+        let poliMap = {};
+        let dokterName = {};
+
+        // auto isi jam sekarang
+        document.getElementById('jam').value =
+            new Date().toTimeString().slice(0, 5);
+        // auto isi tanggal sekarang
+        document.getElementById('tanggal').value = 
+            new Date().toISOString().split('T')[0];
+
+        async function fetchPoli() {
+            const res = await fetch(poliUrl);
+            const data = await res.json();
+            const poliSelect = document.getElementById('poli');
+
+            poliSelect.innerHTML = '<option value="">Pilih Poli</option>';
+
+            data.forEach(poli => {
+                poliMap[poli.id] = poli.nama_poli;
+
+                const opt = document.createElement('option');
+                opt.value = poli.id;
+                opt.text = poli.nama_poli;
+                poliSelect.appendChild(opt);
+            });
+        }
+        async function fetchPasien() {
+            const res = await fetch(pasienUrl);
+            const data = await res.json();
+            data.forEach(pasien => {
+                pasienMap[pasien.id] = pasien.nama;
+            });
+        }
+
+        async function fetchDokterForTable() {
+            const res = await fetch(dokterUrl);
+            const data = await res.json();
+            data.forEach(dokter => {
+                dokterName[dokter.id] = dokter.nama;
+            });
+        }
+
+        async function fetchAvailableDokter() {
+            const poliId = document.getElementById('poli').value;
+            const tanggal = document.getElementById('tanggal').value;
+            const jam = document.getElementById('jam').value;
+            const dokterSelect = document.getElementById('dokter');
+
+            if (!poliId || !tanggal || !jam) return;
+
+            const res = await fetch(`${dokterAvailableUrl}?poli_id=${poliId}&tanggal=${tanggal}&jam=${jam}`);
+            const data = await res.json();
+
+            dokterSelect.innerHTML = '<option value="">Pilih Dokter</option>';
+
+            if (res.ok) {
+                if (data.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.text = "Tidak ada dokter jadwal aktif";
+                    dokterSelect.appendChild(opt);
+                }
+                data.forEach(dokter => {
+                    const opt = document.createElement('option');
+                    opt.value = dokter.id;
+                    opt.text = `${dokter.nama} (${dokter.jam_mulai} - ${dokter.jam_selesai})`;
+                    dokterSelect.appendChild(opt);
+                });
+            }
+        }
+
+        document.getElementById('poli').addEventListener('change', fetchAvailableDokter);
+        document.getElementById('tanggal').addEventListener('change', fetchAvailableDokter);
+        document.getElementById('jam').addEventListener('change', fetchAvailableDokter);
+
+        async function fetchKunjungan() {
+            const res = await fetch(kunjunganUrl);
+            const data = await res.json();
+            const container = document.getElementById('data');
+            container.innerHTML = '';
+
+            let counter = 1;
+
+            data.forEach(k => {
+                const tr = document.createElement('tr');
+                const date = new Date(k.tanggal);
+                const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                
+                tr.innerHTML = `
+                    <td>${counter++}</td>
+                    <td>${k.id}</td>
+                    <td>${pasienMap[k.pasien_id] || k.pasien_id}</td>
+                    <td>${dokterName[k.dokter_id] || k.dokter_id}</td>
+                    <td>${poliMap[k.poli_id] || k.poli_id}</td>
+                    <td>${formattedDate}</td>
+                    <td>${k.jam}</td>
+                    <td>${k.nomor_antrian}</td>
+                    <td>${k.status}</td>
+                `;
+                container.appendChild(tr);
+            });
+        }
+
+        async function addKunjungan() {
+            const response = await fetch(kunjunganUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pasien_id: document.getElementById('pasien_id').value,
+                    dokter_id: document.getElementById('dokter').value,
+                    poli_id: document.getElementById('poli').value,
+                    tanggal: document.getElementById('tanggal').value,
+                    jam: document.getElementById('jam').value
+                })
+            });
+
+            const data = await response.json();
+            alert(JSON.stringify(data));
+            location.reload();
+        }
+
+        fetchPoli();
+        fetchPasien();
+        fetchDokterForTable();
+        fetchKunjungan();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kunjungan By Dokter</title>
+</head>
+<body>
+    <H1 id="welcome-dokter"></H1>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const dokterName = urlParams.get('nama_dokter') || 'Dokter';
+        document.getElementById('welcome-dokter').innerText = `Selamat Datang, ${dokterName}`;
+    </script>
+</body>
+</html>

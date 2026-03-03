@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POLI</title>
+</head>
+
+<body>
+    <h1 id="welcome-user"></h1>
+    <br>
+    <button onclick="logout()">Logout</button>
+
+
+    <h1>POLI</h1>
+    <table border="1" cellspacing="0" cellpadding="5">
+        <thead>
+            <tr>
+                <th>NO</th>
+                <th>ID</th>
+                <th>NAMA POLI</th>
+                <th>STATUS</th>
+                <th>ACTION</th>
+            </tr>
+        </thead>
+        <tbody id="data">
+        </tbody>
+    </table>
+
+    <br>
+
+    <h1>Buat poli</h1>
+    <input id="nama" placeholder="Nama"><br>
+    <button onclick="addpoli()">Simpan</button>
+
+    <script type="application/javascript">
+        const url = 'http://localhost:3000/api/poli'
+
+        const user = sessionStorage.getItem('user')
+        document.getElementById('welcome-user').innerText = `Selamat Datang, ${user}`
+
+        async function fetchAndDisplayData() {
+            try {
+                const response = await fetch(url)
+                if (!response.ok) {
+                    throw new Error(`HTTP Error! ${response.status}`)
+                }
+
+                const data = await response.json()
+                const container = document.getElementById('data')
+
+                let counter = 0
+                data.forEach(poli => {
+                    const poliList = document.createElement('tr')
+                    const formatTanggal = (date) => {
+                        return new Date(date).toISOString().split('T')[0]
+                    }
+                    poliList.innerHTML =
+                        `
+                        <td>${counter + 1}</td>
+                        <td>${poli.id}</td>
+                        <td>${poli.nama_poli}</td>
+                        <td>${poli.status}</td>
+                        <td>
+                            <a href="poliEdit.html?id=${poli.id}">Edit</a> |
+                            <a href="#" onclick="deletePoli(${poli.id})" style="color:red;">Delete</a>
+                        </td>
+                        `
+                        counter++
+                    container.appendChild(poliList)
+                })
+            } catch (error) {
+                console.error('Error fetching data:', error)
+                document.getElementById('data').innerHTML = '<tr><td colspan="9">Error fetching data.</td></tr>'
+            }
+        }
+
+        fetchAndDisplayData()
+
+        async function addpoli() {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    nama_poli: document.getElementById('nama').value,
+                })
+            })
+            const data = await response.json()
+            alert(JSON.stringify(data))
+            location.reload()
+        }
+
+        async function deletePoli(id) {
+            const response = await fetch(`${url}/${id}`, {
+                method: 'DELETE'
+            })
+            const data = await response.json()
+            alert(JSON.stringify(data))
+            location.reload()
+        }
+
+        async function logout() {
+            const res = await fetch('http://localhost:3000/api/auth/logout', {
+                method: 'GET',
+                credentials: 'include',
+            });
+
+            const data = await res.json();
+            alert(data.message);
+
+            if (res.ok) {
+                sessionStorage.removeItem('user');
+                window.location.href = '../login.html';
+            }
+        }
+    </script>
+</body>
+
+</html>
